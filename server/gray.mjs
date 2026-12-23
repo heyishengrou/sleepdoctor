@@ -13,6 +13,7 @@ export function serve(directory, listenPort = port) {
   const version = JSON.parse(readFileSync(join(directory, 'version.json'), 'utf8').replace(/^\uFEFF/, ''));
   const {versionCode,versionName,packageName,sha256,bytes} = version;
   if (!Number.isSafeInteger(versionCode) || versionCode <= 0 ||
+      !Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 100000000 ||
       !/^[a-zA-Z0-9.-]{1,48}$/.test(versionName) || packageName !== 'dev.sleepdoctor.app.gray')
     throw new Error('Invalid gray release');
   const apk = readFileSync(join(directory, 'sleepDoctor-' + versionName + '.apk'));
@@ -26,7 +27,8 @@ code{overflow-wrap:anywhere;color:#a1b6c9;font-size:14px}</style>
 <strong>☾　ANDROID · 本地灰测</strong><h1>sleepDoctor</h1>
 <p>版本 ${versionName} · 构建 ${versionCode} · Android 8.0 及以上</p>
 <p>锁屏监测、疑似鼾声与夜间人声统计。音频在端侧处理，仅保留最近一次摘要。结果不用于医疗诊断。</p>
-<a href="/sleepDoctor.apk" download>下载 APK　${(bytes / 1048576).toFixed(1)} MB</a>
+${versionCode >= 4 ? '<p>默认使用 YAMNet。点击首页“识别模型”可试用 CED-tiny，实验模式可能更耗电。</p>' : ''}
+<a href="/sleepDoctor.apk" download>下载 APK　${(bytes / 1000000).toFixed(1)} MB</a>
 <p>灰测包可与开发版共存。升级时请先结束监测。<br><code>SHA-256　${sha256}</code></p></html>`;
   const routes = new Map([
     ['/', ['text/html; charset=utf-8', Buffer.from(page)]],

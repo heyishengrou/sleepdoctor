@@ -26,4 +26,8 @@ test('loopback release contract and checksum guard', async t => {
   assert.equal((await fetch(url+'/not-found')).status,404);
   writeFileSync(apk,'changed');
   assert.throws(()=>serve(dir,0), /checksum/);
+  for (const bytes of [0, 100000001]) {
+    writeFileSync(meta, JSON.stringify({...manifest,bytes}));
+    assert.throws(()=>serve(dir,0), /Invalid gray release/);
+  }
 });

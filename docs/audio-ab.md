@@ -1,5 +1,7 @@
 # 鼾声与睡眠说话录音 A/B 实验
 
+**后续版本**　[0.3.0-gray.1](releases/README.md) 已加入 CED-tiny 手动切换，默认保持 YAMNet。下文为接入前的实验记录。当前源码已包含固定权重，准备脚本校验随源码提供的模型，测试录音仍在本机按需下载。
+
 2026-12-22，在 Android 14（API 34，x86_64）模拟器上运行。**保留 YAMNet 灰测，CED-tiny 仅作为独立实验包。** 两者都命中外部来源的 4 段鼾声，并在 1 段睡眠说话录音中检出人声。B 的额外命中来自上游预筛的录音及同源变体，回放开销更高。暂时没有充分依据更换默认模型。
 
 [逐条结果 CSV](../benchmarks/results/android34.csv) · [单元测试结果](../benchmarks/results/core.txt) · [实验包界面截图](../benchmarks/results/ced-lab.png) · [调研复盘](research.md)

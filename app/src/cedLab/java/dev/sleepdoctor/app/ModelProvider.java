@@ -12,6 +12,10 @@ import java.util.Collections;
 /** CED-tiny from the pinned Sleep Secret export. The output named logits already contains sigmoid scores. */
 final class ModelProvider {
     static SoundModel open(Context context) {
+        if ("gray".equals(BuildConfig.BUILD_TYPE) &&
+                !context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("ced",false)) {
+            return new SoundModel(context);
+        }
         try (InputStream file = context.getAssets().open("ced-tiny.onnx");
              ByteArrayOutputStream bytes = new ByteArrayOutputStream();
              OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {

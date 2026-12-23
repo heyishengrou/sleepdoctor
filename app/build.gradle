@@ -2,11 +2,8 @@ plugins {
     id 'com.android.application' version '9.1.1'
 }
 
-// Opt-in lab only. Release and gray never depend on ONNX Runtime or test fixtures.
+// Gray offers both engines. Production keeps YAMNet only. Fixtures stay in androidTest.
 def cedLab = providers.gradleProperty('cedLab').isPresent()
-if (cedLab && !rootProject.file('.local/audio-ab/model/ced-tiny.onnx').isFile()) {
-    throw new GradleException('Run benchmarks/prepare.ps1 before building the CED lab.')
-}
 
 android {
     namespace = 'dev.sleepdoctor.app'
@@ -16,20 +13,22 @@ android {
         applicationId = 'dev.sleepdoctor.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty('grayCode').getOrElse('3').toInteger()
-        versionName = providers.gradleProperty('grayName').getOrElse('0.2.0-gray.1')
+        versionCode = providers.gradleProperty('grayCode').getOrElse('4').toInteger()
+        versionName = providers.gradleProperty('grayName').getOrElse('0.3.0-gray.1')
         testInstrumentationRunner = cedLab ? 'dev.sleepdoctor.app.AudioComparison' : 'dev.sleepdoctor.app.ModelProbe'
     }
 
     buildFeatures { buildConfig = true }
+    // Compress native libraries to stay below the v3 updater's 100 MB limit.
+    packaging { jniLibs { useLegacyPackaging = true } }
     androidResources { noCompress += ['tflite', 'onnx'] }
     sourceSets {
         release.java.srcDir 'src/yamnet/java'
-        gray.java.srcDir 'src/yamnet/java'
+        gray.java.srcDir 'src/cedLab/java'
+        gray.assets.srcDir 'src/cedLab/assets'
         debug.java.srcDir cedLab ? 'src/cedLab/java' : 'src/yamnet/java'
         if (cedLab) {
             debug.assets.srcDir 'src/cedLab/assets'
-            debug.assets.srcDir rootProject.file('.local/audio-ab/model')
             debug.res.srcDir 'src/cedLab/res'
             androidTest.java.srcDir 'src/cedTest/java'
             androidTest.assets.srcDir rootProject.file('.local/audio-ab/fixtures')
@@ -65,5 +64,6 @@ android {
 dependencies {
     implementation project(':core')
     implementation 'com.google.ai.edge.litert:litert:1.4.2'
+    grayImplementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
     if (cedLab) debugImplementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
 }

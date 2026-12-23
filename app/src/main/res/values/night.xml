@@ -16,7 +16,15 @@
     <string name="snore">疑似鼾声</string>
     <string name="voice">夜间人声</string>
     <string name="cough">疑似咳嗽</string>
-    <string name="inferences">本机分类 %1$d / %2$d 个声音窗口，低音量会跳过。</string>
+    <string name="inferences">YAMNet · 本机分类 %1$d / %2$d 个声音窗口，低音量会跳过。</string>
+    <string name="ced_inferences">CED-tiny · 本机分类 %1$d / %2$d 个声音窗口，仅跳过全零输入。</string>
+    <string name="mode_title">选择下次监测的识别模型</string>
+    <string name="mode_yamnet">识别模型 · YAMNet（默认）　›</string>
+    <string name="mode_ced">识别模型 · CED-tiny（实验）　›</string>
+    <string-array name="modes">
+        <item>YAMNet（默认）\n低音量时跳过推理</item>
+        <item>CED-tiny（实验）\n每 3 秒分析一次，可能更耗电</item>
+    </string-array>
     <string name="candidates">以上为候选片段数。人声可能来自他人或设备，无法确认梦话。</string>
     <string name="update_link">%1$s　·　检查更新</string>
     <string name="checking">正在检查本地版本…</string>

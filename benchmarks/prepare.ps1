@@ -4,7 +4,6 @@ $root=Split-Path -Parent $PSScriptRoot
 $dir=New-Item -Force -ItemType Directory (Join-Path $root '.local\audio-ab')
 $cache=New-Item -Force -ItemType Directory (Join-Path $dir 'sources')
 $assets=New-Item -Force -ItemType Directory (Join-Path $dir 'fixtures\ab')
-$model=New-Item -Force -ItemType Directory (Join-Path $dir 'model')
 $rows=Import-Csv -LiteralPath "$PSScriptRoot\sources.csv"
 $baseline=@{
     'assets\yamnet.tflite'='4D8B4A53282DC83EF04E3E7DBC4FBC98082E34E44ED798E16C3A0CDD4C584FAF'
@@ -18,6 +17,11 @@ foreach($file in $baseline.Keys) {
 }
 $ids=@()
 foreach($row in $rows){
+    if ($row.group -eq 'model'){
+        $model=Join-Path $root 'app\src\cedLab\assets\ced-tiny.onnx'
+        if ((Get-FileHash -LiteralPath $model).Hash -ne $row.sha256) {throw 'Changed CED model'}
+        continue
+    }
     $path=Join-Path $cache $row.file
     if (-not (Test-Path -LiteralPath $path)){
         if ($Offline) {throw "Missing $path"}
@@ -27,10 +31,6 @@ foreach($row in $rows){
         Move-Item -LiteralPath "$path.part" -Destination $path
     }
     if ((Get-FileHash $path).Hash -ne $row.sha256) {throw "Checksum mismatch $path"}
-    if ($row.group -eq 'model'){
-        Copy-Item -LiteralPath $path -Destination (Join-Path $model 'ced-tiny.onnx')
-        continue
-    }
     $ids += $row.id
     $output=Join-Path $assets "$($row.id).pcm"
     & ffmpeg.exe -nostdin -v error -y -i $path -map 0:a:0 -vn -ac 1 -ar 16000 -f s16le $output

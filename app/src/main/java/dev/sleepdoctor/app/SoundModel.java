@@ -11,15 +11,18 @@ import dev.sleepdoctor.core.EventDetector;
 final class SoundModel implements AutoCloseable {
     private Runnable release;
     private EventDetector events;
+    private final boolean ced;
     boolean unavailable;
 
     SoundModel(EventDetector detector, Runnable release) {
+        ced = true;
         this.events = detector;
         this.release = release;
         this.unavailable = detector == null;
     }
 
     SoundModel(Context context) {
+        ced = false;
         try (AssetFileDescriptor file = context.getAssets().openFd("yamnet.tflite");
              FileInputStream input = new FileInputStream(file.getFileDescriptor())) {
             Interpreter model = new Interpreter(input.getChannel().map(FileChannel.MapMode.READ_ONLY,
@@ -46,7 +49,7 @@ final class SoundModel implements AutoCloseable {
     }
 
     void save(android.content.SharedPreferences.Editor edit) {
-        edit.putBoolean("modelError",unavailable);
+        edit.putBoolean("modelError",unavailable).putBoolean("ced",ced);
         if (events == null) return;
         edit.putInt("snore",events.snoring()).putInt("voice",events.voice())
                 .putInt("cough",events.coughing()).putInt("inferences",events.inferences())

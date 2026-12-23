@@ -1,6 +1,6 @@
 param(
-    [ValidateRange(1,2100000000)][int]$Code = 3,
-    [ValidatePattern('^[A-Za-z0-9.-]{1,48}$')][string]$Name = '0.2.0-gray.1',
+    [Parameter(Mandatory=$true)][ValidateRange(1,2100000000)][int]$Code,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9.-]{1,48}$')][string]$Name,
     [switch]$StageOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -10,18 +10,15 @@ $keys = 'D:\Appdata\sleepDoctor\signing'
 $secret = Join-Path $keys 'gray.dpapi'
 $env:SD_KEYSTORE = Join-Path $keys 'gray.p12'
 try {
-    New-Item -Path $keys -ItemType Directory -Force | Out-Null
-    if (-not (Test-Path $secret) -and -not (Test-Path $env:SD_KEYSTORE)) {
-        $bytes = New-Object byte[] 32
-        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-        $rng.GetBytes($bytes)
-        $rng.Dispose()
-        $env:SD_SIGN_PASS = [Convert]::ToBase64String($bytes)
-        $protected = ConvertTo-SecureString -String $env:SD_SIGN_PASS -AsPlainText -Force
-        $protected | ConvertFrom-SecureString | Set-Content -LiteralPath $secret -Encoding ascii
-        & keytool.exe -genkeypair -alias sleepdoctor-gray -keystore $env:SD_KEYSTORE -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=sleepDoctor Gray' -storepass:env SD_SIGN_PASS
-        if ($LASTEXITCODE -ne 0) { throw 'Key creation failed. Inspect the signing directory.' }
-    } elseif ((Test-Path $secret) -and (Test-Path $env:SD_KEYSTORE)) {
+    $published = 'dist\gray\version.json'
+    if (Test-Path -LiteralPath $published) {
+        $current = Get-Content -Raw -LiteralPath $published | ConvertFrom-Json
+        if ($Code -le $current.versionCode -or (Test-Path -LiteralPath "dist\gray\sleepDoctor-$Name.apk")) {
+            throw 'Use an increasing versionCode and an unused release name.'
+        }
+        if (-not (Test-Path $env:SD_KEYSTORE)) { throw 'Restore the original gray signing key before upgrading.' }
+    }
+    if ((Test-Path $secret) -and (Test-Path $env:SD_KEYSTORE)) {
         $protected = Get-Content -LiteralPath $secret | ConvertTo-SecureString
         $env:SD_SIGN_PASS = [System.Net.NetworkCredential]::new('', $protected).Password
     } else { throw 'Restore the original key and matching DPAPI file.' }
@@ -29,11 +26,23 @@ try {
     & .\gradlew.bat :core:test :app:assembleGray :app:lintGray "-PgrayCode=$Code" "-PgrayName=$Name"
     if ($LASTEXITCODE -ne 0) { throw 'Build or lint failed' }
     $apk = 'app\build\outputs\apk\gray\app-gray.apk'
-    & "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify --print-certs $apk
+    $cert = & "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify --print-certs $apk
     if ($LASTEXITCODE -ne 0) { throw 'Signature failed' }
+    if (-not ($cert -match 'certificate SHA-256 digest: 63c0448e7760a45b44f37994cd9e8c4dca4ffcafdb1e38a159a5eafeab7dae17$')) {
+        throw 'Unexpected gray signing identity.'
+    }
+    if ((Get-Item $apk).Length -gt 100000000) {throw 'APK exceeds the gray updater limit.'}
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $apk).Path)
+    try {
+        if ($zip.Entries.FullName -match '^assets/(ab/|.*\.(pcm|wav|oga|ogv)$)') {throw 'Test audio in APK'}
+        foreach ($asset in 'yamnet.tflite','ced-tiny.onnx','ONNX-LICENSE.txt','NOTICE-CED.txt','Apache-2.0.txt') {
+            if (!$zip.GetEntry("assets/$asset")) {throw "Missing asset $asset"}
+        }
+    } finally { $zip.Dispose() }
     $package = & "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump badging $apk | Select-String '^package:' | Select-Object -First 1
     if (-not $package.Line.Contains("name='dev.sleepdoctor.app.gray' versionCode='$Code' versionName='$Name'")) { throw 'Unexpected APK metadata' }
-    $dir = if ($StageOnly) {'dist\staged'} else {'dist\gray'}
+    $dir = 'dist\staged'
     New-Item -Path $dir -ItemType Directory -Force | Out-Null
     $target = Join-Path $dir "sleepDoctor-$Name.apk"
     Copy-Item -LiteralPath $apk -Destination $target
@@ -46,6 +55,7 @@ try {
     }
     $metadata | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'version.json') -Encoding ascii
     $metadata
+    if (!$StageOnly) { & "$PSScriptRoot\publish-gray.ps1" }
 } finally {
     Remove-Item Env:SD_SIGN_PASS,Env:SD_KEYSTORE -ErrorAction SilentlyContinue
     Pop-Location

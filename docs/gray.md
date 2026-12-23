@@ -1,11 +1,11 @@
-# sleepDoctor 0.2.0-gray.1 本地灰测
+# sleepDoctor 0.3.0-gray.1 本地灰测
 
 ## 安装与检查更新
 
-当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 3。可与 0.1.0 调试包并存，不读取旧包数据。首次使用请打开带“灰测”标记的图标。
+当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 4。可覆盖安装构建 3，与独立调试包并存。首次使用请打开带“灰测”标记的图标。[更新记录及验收结果](releases/README.md)
 
-- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.2.0-gray.1.apk)
-- 当前 APK 共 25,075,975 字节，SHA-256 为 `fc9088b522cee7237c8cebb55c878f83371dc79aecb667c8e93258409cf06a9a`。
+- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.3.0-gray.1.apk)
+- 当前 APK 共 48,272,295 字节，SHA-256 为 `5a59346c80713d59ca62b2305f4eff338dd5ba01a5d040927d44b533a68689fb`。
 - 灰测签名证书 SHA-256 为 `63c0448e7760a45b44f37994cd9e8c4dca4ffcafdb1e38a159a5eafeab7dae17`。首次安装前可用 apksigner verify --print-certs 核对。不要卸载已有版本以解决签名不匹配。
 
 电脑上从仓库根目录启动 Node.js 24 服务。服务已运行时跳过启动命令，关掉服务后仍能离线监测。新版本构建后需重启服务，服务会重新验证 SHA-256 并一次加载整包。
@@ -21,7 +21,7 @@ node.exe server/gray.mjs
 adb.exe devices -l
 $serial = Read-Host 'Target serial'
 adb.exe -s $serial reverse tcp:18435 tcp:18435
-adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.2.0-gray.1.apk
+adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.3.0-gray.1.apk
 adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor.app.MainActivity
 ```
 
@@ -36,12 +36,14 @@ adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor
 ```powershell
 . .\scripts\env.ps1
 node.exe --test server/gray.test.mjs
-.\scripts\build-gray.ps1 -Code 4 -Name '0.2.0-gray.2' -StageOnly
+.\scripts\build-gray.ps1 -Code 5 -Name '0.3.0-gray.2' -StageOnly
 ```
 
-上例只在 dist/staged 生成候选包，实际使用下一个未占用的版本。完成验收后将同一份候选 APK 与 version.json 复制到 dist/gray，重启服务并核对哈希。省略 -StageOnly 会直接写入 dist/gray。不要用同一版本号发布不同内容。dist 在 Git 忽略范围内。
+上例只在 dist/staged 生成候选包，实际使用下一个未占用的版本。完成验收后执行 `.\scripts\publish-gray.ps1` 提升同一份候选 APK，重启本机服务并核对下载哈希。省略 -StageOnly 会在构建后自动调用发布脚本。脚本校验签名、包名、版本递增、摘要和大小，保留旧 APK 并将清单归档至 docs/releases。dist 在 Git 忽略范围内，Git 记录源码与版本清单。本机签名文件和已发布的安装包要单独备份。
 
 ## 算法和隐私
+
+从构建 4 开始，可在首页轻触“识别模型”切换。YAMNet 为默认选项。实验模式 CED-tiny 每 3 秒分析一次，跳过全零窗口，实机整夜功耗尚未验证。选择会在本机保留，下次开始监测时生效。报告始终展示生成时所用的模型。两种模式均只运行一个模型，详见 [A/B 对比](audio-ab.md)。
 
 内置 [MediaPipe 的 YAMNet](https://huggingface.co/litert-community/MediaPipe-AudioClassifier-YAMNet) 与 LiteRT 1.4.2，模型出处、摘要与许可在 [assets](../app/src/main/assets/NOTICE.txt)。每 15,600 个单声道采样点（0.975 秒）形成一个不重叠的窗口。声音门限采用慢速噪声底加 9 dB，限制在 −58 至 −32 dBFS。触发后额外保留一个非全零窗口，以下分数只作为灰测起点。
 

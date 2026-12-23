@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout report, body;
     private Updates updates;
     private TextView music;
+    private TextView modelLink;
     private boolean startingMusic;
     private boolean pending, visible, authorized;
     private long displayed = -1;
@@ -34,6 +35,7 @@ public final class MainActivity extends Activity {
             boolean finishing = NightService.stopping;
             if (recording || NightService.failed) pending = false;
             boolean busy = recording || pending;
+            if (modelLink != null) modelLink.setVisibility(busy || finishing ? View.GONE : View.VISIBLE);
             title.setText(finishing ? R.string.finishing : recording ? R.string.recording :
                     pending ? R.string.starting : R.string.ready);
             long start = NightService.started;
@@ -139,6 +141,15 @@ public final class MainActivity extends Activity {
                                     .show()).show();
         });
         body.addView(music, spaced(AUTO, 15));
+        if ("gray".equals(BuildConfig.BUILD_TYPE)) {
+            modelLink = label("", 14, MINT);
+            modelLink.setMinHeight(dp(48));
+            modelLink.setGravity(Gravity.CENTER);
+            modelLink.setFocusable(true);
+            modelLink.setOnClickListener(v -> chooseModel());
+            body.addView(modelLink, spaced(FULL, 3));
+            showModel();
+        }
         report = column();
         report.setGravity(Gravity.START);
         report.setPadding(dp(20), dp(12), dp(20), dp(20));
@@ -155,6 +166,26 @@ public final class MainActivity extends Activity {
             updates = new Updates(this, version);
         }
         setContentView(scroll);
+    }
+
+    private void showModel() {
+        boolean ced = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("ced", false);
+        modelLink.setText(ced ? R.string.mode_ced : R.string.mode_yamnet);
+    }
+
+    private void chooseModel() {
+        if (pending || NightService.running || NightService.stopping) return;
+        SharedPreferences settings = getSharedPreferences("settings", MODE_PRIVATE);
+        new AlertDialog.Builder(this).setTitle(R.string.mode_title)
+                .setSingleChoiceItems(R.array.modes, settings.getBoolean("ced", false) ? 1 : 0,
+                        (dialog, index) -> {
+                            if (!pending && !NightService.running && !NightService.stopping) {
+                                settings.edit().putBoolean("ced", index == 1).apply();
+                                showModel();
+                            }
+                            dialog.dismiss();
+                        })
+                .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void play(boolean waves, int minutes) {
@@ -286,7 +317,8 @@ public final class MainActivity extends Activity {
             stat(events,R.string.voice,String.valueOf(prefs.getInt("voice",0)));
             stat(events,R.string.cough,String.valueOf(prefs.getInt("cough",0)));
             report.addView(events,FULL,AUTO);
-            report.addView(label(getString(R.string.inferences, prefs.getInt("inferences",0),
+            int detail = prefs.getBoolean("ced", false) ? R.string.ced_inferences : R.string.inferences;
+            report.addView(label(getString(detail, prefs.getInt("inferences",0),
                     prefs.getInt("windows",0)),12,MUTE));
             report.addView(label(getString(R.string.candidates),13,MUTE));
         }
