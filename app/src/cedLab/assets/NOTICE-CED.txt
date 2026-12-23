@@ -1,0 +1,6 @@
+CED-tiny experimental model, mispeech/ced-tiny, Apache-2.0 (see Apache-2.0.txt).
+CED: Consistent Ensemble Distillation for Audio Tagging, https://arxiv.org/abs/2308.11957
+Original weights: https://huggingface.co/mispeech/ced-tiny
+Unmodified ONNX export: https://github.com/14790897/sleep-secret/blob/11c73b1d3a336b9bce9217d3df2f33da3b8209b2/app/assets/models/ced-tiny.onnx
+SHA-256 3890f227660be71886ff48633d11a731993e0206db8a486781412c28a0873435
+Runtime: Microsoft ONNX Runtime 1.22.0 (MIT), see ONNX-LICENSE.txt.

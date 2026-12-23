@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application' version '9.1.1'
+}
+
+// Opt-in lab only. Release and gray never depend on ONNX Runtime or test fixtures.
+def cedLab = providers.gradleProperty('cedLab').isPresent()
+if (cedLab && !rootProject.file('.local/audio-ab/model/ced-tiny.onnx').isFile()) {
+    throw new GradleException('Run benchmarks/prepare.ps1 before building the CED lab.')
+}
+
+android {
+    namespace = 'dev.sleepdoctor.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'dev.sleepdoctor.app'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = providers.gradleProperty('grayCode').getOrElse('3').toInteger()
+        versionName = providers.gradleProperty('grayName').getOrElse('0.2.0-gray.1')
+        testInstrumentationRunner = cedLab ? 'dev.sleepdoctor.app.AudioComparison' : 'dev.sleepdoctor.app.ModelProbe'
+    }
+
+    buildFeatures { buildConfig = true }
+    androidResources { noCompress += ['tflite', 'onnx'] }
+    sourceSets {
+        release.java.srcDir 'src/yamnet/java'
+        gray.java.srcDir 'src/yamnet/java'
+        debug.java.srcDir cedLab ? 'src/cedLab/java' : 'src/yamnet/java'
+        if (cedLab) {
+            debug.assets.srcDir 'src/cedLab/assets'
+            debug.assets.srcDir rootProject.file('.local/audio-ab/model')
+            debug.res.srcDir 'src/cedLab/res'
+            androidTest.java.srcDir 'src/cedTest/java'
+            androidTest.assets.srcDir rootProject.file('.local/audio-ab/fixtures')
+        }
+    }
+
+    signingConfigs {
+        gray {
+            if (System.getenv('SD_KEYSTORE')) {
+                storeFile = file(System.getenv('SD_KEYSTORE'))
+                storePassword = System.getenv('SD_SIGN_PASS')
+                keyAlias = 'sleepdoctor-gray'
+                keyPassword = System.getenv('SD_SIGN_PASS')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix = cedLab ? '.lab.ced' : '.lab' }
+        gray {
+            initWith release
+            applicationIdSuffix = '.gray'
+            signingConfig = signingConfigs.gray
+            matchingFallbacks = ['release']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation 'com.google.ai.edge.litert:litert:1.4.2'
+    if (cedLab) debugImplementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
+}

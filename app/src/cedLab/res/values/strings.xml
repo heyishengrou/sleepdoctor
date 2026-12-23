@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">sleepDoctor CED 实验</string>
+    <string name="inferences">CED 实验 · 本机分类 %1$d / %2$d 个窗口，未启用能量门控。</string>
+</resources>
