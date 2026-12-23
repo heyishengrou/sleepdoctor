@@ -20,6 +20,7 @@ test('loopback release contract and checksum guard', async t => {
   await once(s,'listening');
   assert.equal(s.address().address,host);
   const url='http://'+host+':'+s.address().port;
+  assert.doesNotMatch(await (await fetch(url)).text(), /整机电量/);
   assert.deepEqual(await (await fetch(url+'/version.json')).json(),manifest);
   assert.deepEqual(Buffer.from(await (await fetch(url+'/sleepDoctor.apk')).arrayBuffer()),data);
   assert.equal((await fetch(url+'/version.json',{method:'POST'})).status,405);
@@ -30,4 +31,24 @@ test('loopback release contract and checksum guard', async t => {
     writeFileSync(meta, JSON.stringify({...manifest,bytes}));
     assert.throws(()=>serve(dir,0), /Invalid gray release/);
   }
+});
+
+test('build 6 explains device readings and preserves the APK download name', async t => {
+  const dir=mkdtempSync(join(tmpdir(),'sd-power-'));
+  const data=Buffer.from('battery test fixture');
+  const apk=join(dir,'sleepDoctor-0.5.0-gray.1.apk'), meta=join(dir,'version.json');
+  writeFileSync(apk,data);
+  writeFileSync(meta,JSON.stringify({packageName:'dev.sleepdoctor.app.gray',
+    versionCode:6,versionName:'0.5.0-gray.1',bytes:data.length,
+    sha256:createHash('sha256').update(data).digest('hex')}));
+  const s=serve(dir,0);
+  t.after(()=>{s.close();unlinkSync(apk);unlinkSync(meta);rmdirSync(dir);});
+  await once(s,'listening');
+  const url='http://'+host+':'+s.address().port;
+  const html=await (await fetch(url)).text();
+  assert.match(html,/0\.5\.0-gray\.1 · 构建 6/);
+  assert.match(html,/整机电量.*其他应用/);
+  const result=await fetch(url+'/sleepDoctor.apk',{method:'HEAD'});
+  assert.equal(result.headers.get('content-disposition'),'attachment; filename="sleepDoctor-0.5.0-gray.1.apk"');
+  assert.equal(result.headers.get('content-length'),String(data.length));
 });

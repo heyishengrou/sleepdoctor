@@ -4,6 +4,8 @@ plugins {
 
 // Gray offers both engines. Production keeps YAMNet only. Fixtures stay in androidTest.
 def cedLab = providers.gradleProperty('cedLab').isPresent()
+def powerProbe = providers.gradleProperty('powerProbe').isPresent()
+if (cedLab && powerProbe) throw new GradleException('Select one test application.')
 
 android {
     namespace = 'dev.sleepdoctor.app'
@@ -13,9 +15,9 @@ android {
         applicationId = 'dev.sleepdoctor.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty('grayCode').getOrElse('5').toInteger()
-        versionName = providers.gradleProperty('grayName').getOrElse('0.4.0-gray.1')
-        testInstrumentationRunner = cedLab ? 'dev.sleepdoctor.app.AudioComparison' : 'dev.sleepdoctor.app.ModelProbe'
+        versionCode = providers.gradleProperty('grayCode').getOrElse('6').toInteger()
+        versionName = providers.gradleProperty('grayName').getOrElse('0.5.0-gray.1')
+        testInstrumentationRunner = 'dev.sleepdoctor.app.' + (cedLab ? 'AudioComparison' : powerProbe ? 'PowerProbe' : 'ModelProbe')
     }
 
     buildFeatures { buildConfig = true }
@@ -27,6 +29,7 @@ android {
         gray.java.srcDir 'src/cedLab/java'
         gray.assets.srcDir 'src/cedLab/assets'
         debug.java.srcDir cedLab ? 'src/cedLab/java' : 'src/yamnet/java'
+        if (powerProbe) androidTest.java.srcDir 'src/powerTest/java'
         if (cedLab) {
             debug.assets.srcDir 'src/cedLab/assets'
             debug.res.srcDir 'src/cedLab/res'
@@ -46,7 +49,7 @@ android {
         }
     }
     buildTypes {
-        debug { applicationIdSuffix = cedLab ? '.lab.ced' : '.lab' }
+        debug { applicationIdSuffix = cedLab ? '.lab.ced' : powerProbe ? '.lab.power' : '.lab' }
         gray {
             initWith release
             applicationIdSuffix = '.gray'

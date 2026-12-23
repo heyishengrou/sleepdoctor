@@ -49,7 +49,7 @@
     <string name="recording">正在监测环境声音</string>
     <string name="stop">结束监测</string>
     <string name="consent_title">开始夜间声音监测？</string>
-    <string name="consent_body">锁屏后会继续使用麦克风。请先征得同住者同意，可从应用或通知结束。\n\n统计和时间轴保存在本机。勾选后还会自动截取疑似鼾声、人声、咳嗽及前后声音，可能录到谈话。每次最多 20 段，每段最长 12 秒，全机保留最近 120 段。可在报告中回听、删除，不上传。</string>
+    <string name="consent_body">锁屏后会继续使用麦克风。请先征得同住者同意，可从应用或通知结束。\n\n统计和时间轴仅保存在本机。可在设置中关闭整机电量和电池温度记录。\n\n勾选后会截取疑似鼾声、人声、咳嗽及前后声音，可能录到谈话。每次最多 20 段，每段最长 12 秒，全机保留最近 120 段。可在报告中回听、删除，不上传。</string>
     <string name="proceed">继续</string>
     <string name="permission_denied">未开启麦克风权限，监测未启动。可在应用设置中授权。</string>
     <string name="settings">打开设置</string>

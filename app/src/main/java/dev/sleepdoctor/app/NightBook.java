@@ -6,6 +6,7 @@ import android.database.sqlite.*;
 import java.time.*;
 import java.util.*;
 import dev.sleepdoctor.core.Rest;
+import dev.sleepdoctor.core.PowerTrace;
 
 /** Private to this app. The session key is its original start time in ms. */
 final class NightBook extends SQLiteOpenHelper {
@@ -15,7 +16,7 @@ final class NightBook extends SQLiteOpenHelper {
         return shared;
     }
     NightBook(Context c) { this(c,"nights.db"); }
-    NightBook(Context c,String name) { super(c,name,null,1); }
+    NightBook(Context c,String name) { super(c,name,null,2); }
     @Override public void onConfigure(SQLiteDatabase db) {
         db.setForeignKeyConstraintsEnabled(true);
         try (Cursor cursor=db.rawQuery("PRAGMA secure_delete=ON",null)) { cursor.moveToFirst(); }
@@ -26,9 +27,37 @@ final class NightBook extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE clip(id INTEGER PRIMARY KEY AUTOINCREMENT, wall INTEGER NOT NULL REFERENCES night(wall) ON DELETE CASCADE, offset INTEGER, mask INTEGER, pcm BLOB NOT NULL)");
         db.execSQL("CREATE INDEX clip_parent ON clip(wall)");
         db.execSQL("CREATE TABLE diary(day TEXT PRIMARY KEY, bed INTEGER, wake INTEGER, awake INTEGER, mood INTEGER, age INTEGER)");
+        createPowerTable(db);
+    }
+    private static void createPowerTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE power_point("+
+                "wall INTEGER NOT NULL REFERENCES night(wall) ON DELETE CASCADE,"+
+                "elapsed INTEGER NOT NULL,level INTEGER,source INTEGER,flags INTEGER,temp INTEGER,"+
+                "voltage INTEGER,charge INTEGER,current_ua INTEGER,average_ua INTEGER,thermal INTEGER,"+
+                "cpu INTEGER,captured INTEGER,zero_secs INTEGER,inferences INTEGER,windows INTEGER,"+
+                "PRIMARY KEY(wall,elapsed)) WITHOUT ROWID");
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
-        throw new IllegalStateException("Missing sleep history migration");
+        if (oldVersion==1 && newVersion==2) createPowerTable(db);
+        else throw new IllegalStateException("Missing sleep history migration");
+    }
+    void powerPoint(long wall,PowerTrace.Point p) {
+        getWritableDatabase().execSQL("INSERT OR REPLACE INTO power_point(wall,elapsed,level,source,flags,"+
+                "temp,voltage,charge,current_ua,average_ua,thermal,cpu,captured,zero_secs,inferences,windows) "+
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",new Object[]{wall,p.ms,p.percent,p.source,p.flags,
+                p.tempDeciC,p.voltageMv,p.chargeUah,p.currentUa,p.averageUa,p.thermal,
+                p.cpuMs,p.capturedMs,p.zeroSeconds,p.inferences,p.windows});
+    }
+    List<PowerTrace.Point> power(long wall) {
+        List<PowerTrace.Point> list=new ArrayList<>();
+        try (Cursor c=getReadableDatabase().rawQuery("SELECT elapsed,level,source,flags,temp,voltage,"+
+                "charge,current_ua,average_ua,thermal,cpu,captured,zero_secs,inferences,windows "+
+                "FROM power_point WHERE wall=? ORDER BY elapsed",key(wall))) {
+            while (c.moveToNext()) list.add(new PowerTrace.Point(c.getLong(0),c.getInt(1),c.getInt(2),
+                    c.getInt(3),c.getInt(4),c.getInt(5),c.getInt(6),c.getInt(7),c.getInt(8),
+                    c.getInt(9),c.getLong(10),c.getLong(11),c.getLong(12),c.getInt(13),c.getInt(14)));
+        }
+        return list;
     }
     static LocalDate day(long ms) {
         return Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate();

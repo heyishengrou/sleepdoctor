@@ -19,6 +19,7 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import dev.sleepdoctor.core.Rest;
 import dev.sleepdoctor.core.NightAudio;
+import dev.sleepdoctor.core.PowerTrace;
 import static dev.sleepdoctor.app.NightBook.*;
 
 public final class MainActivity extends Activity {
@@ -190,7 +191,17 @@ public final class MainActivity extends Activity {
             modelLink=link("",15,MINT,v->chooseModel());
             box.addView(modelLink,FULL,AUTO);showModel();
         }
-        note(box,"每次开始监测时可单独允许保存片段。若未勾选，只保留时间、分类和声音状态。");
+        CheckBox power=new CheckBox(this);
+        power.setText("记录监测期间的整机电量");
+        power.setTextSize(15);
+        power.setTextColor(WHITE);
+        power.setMinHeight(dp(48));
+        power.setChecked(PowerMonitor.enabled(this));
+        power.setOnCheckedChangeListener((v,enabled)->getSharedPreferences("settings",0)
+                .edit().putBoolean("powerReport",enabled).apply());
+        box.addView(power,FULL,AUTO);
+        note(box,"从下次监测起生效。电量、电池温度和采集情况保存在本机，随监测报告一起删除。");
+        note(box,"开始监测时可单独允许保存声音片段。未勾选时不保存录音。");
         note(box,"短片段可能包含同住者的声音。每次最多 20 段，每段最长 12 秒。本机保留最近 120 段，超出时自动移除最早的片段。");
         note(box,"在日历中打开报告可删除单段或整次监测。打卡可单独删除。睡眠记录与音频仅保存在本机。");
         if("gray".equals(BuildConfig.BUILD_TYPE)) {
@@ -516,7 +527,7 @@ public final class MainActivity extends Activity {
         LinearLayout top=row();body.addView(top,spaced(FULL,10));
         top.addView(link("‹  返回",15,MINT,v->back()));
         top.addView(center("夜间报告",18,WHITE),weight());
-        top.addView(link("删除",14,GOLD,v->confirm("删除本次监测？","将同时删除对应声音片段，保留当天打卡。",()->{
+        top.addView(link("删除",14,GOLD,v->confirm("删除本次监测？","将同时删除对应的声音片段和电量记录，保留当天打卡。",()->{
             db.removeNight(n.wall);back();
         })));
         LinearLayout b=card();
@@ -576,6 +587,8 @@ public final class MainActivity extends Activity {
             note(clips,"相邻命中可以合并，单次最多保存 20 段。播放前请注意周围环境和音量。");
         }
         Diary entry=db.entry(n.day);
+        List<PowerTrace.Point> power=db.power(n.wall);
+        if(!power.isEmpty())new PowerCard(card(),n,power);
         section("睡眠感受",entry==null?"去打卡  ›":"编辑  ›",v->edit(n.day));
         if(entry!=null)assessment(entry,false);
         else notice("还没有当天的打卡","填写入睡、醒来时间和清醒分钟，查看时长评估。");

@@ -1,11 +1,11 @@
-# sleepDoctor 0.4.0-gray.1 本地灰测
+# sleepDoctor 0.5.0-gray.1 本地灰测
 
 ## 安装与检查更新
 
-当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 5。可覆盖安装构建 3 和 4，与独立调试包并存。首次使用请打开带“灰测”标记的图标。[更新记录及验收结果](releases/README.md)
+当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 6。可覆盖安装构建 3、4 和 5，与独立调试包并存。首次使用请打开带“灰测”标记的图标。[更新记录及验收结果](releases/README.md)
 
-- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.4.0-gray.1.apk)
-- 当前 APK 共 48,299,571 字节，SHA-256 为 `6388ec101e003217263f4d822bda677fb7cde19efca16e312728fa326c7740ca`。
+- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.5.0-gray.1.apk)
+- 当前 APK 共 48,309,383 字节，SHA-256 为 `ac0aade05cb7d8779c121ea932d75d5e5ddd5e5aacd04781e01b8f4b15a85eba`。
 - 灰测签名证书 SHA-256 为 `63c0448e7760a45b44f37994cd9e8c4dca4ffcafdb1e38a159a5eafeab7dae17`。首次安装前可用 apksigner verify --print-certs 核对。不要卸载已有版本以解决签名不匹配。
 
 电脑上从仓库根目录启动 Node.js 24 服务。服务已运行时跳过启动命令，关掉服务后仍能离线监测。新版本构建后需重启服务，服务会重新验证 SHA-256 并一次加载整包。
@@ -21,7 +21,7 @@ node.exe server/gray.mjs
 adb.exe devices -l
 $serial = Read-Host 'Target serial'
 adb.exe -s $serial reverse tcp:18435 tcp:18435
-adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.4.0-gray.1.apk
+adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.5.0-gray.1.apk
 adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor.app.MainActivity
 ```
 
@@ -35,13 +35,15 @@ adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor
 
 ```powershell
 . .\scripts\env.ps1
-node.exe --test server/gray.test.mjs
-.\scripts\build-gray.ps1 -Code 6 -Name '0.4.0-gray.2' -StageOnly
+node.exe --test server/gray.test.mjs scripts/repo-results.test.mjs benchmarks/power/measure.test.mjs benchmarks/power/compare.test.mjs
+.\scripts\build-gray.ps1 -Code 7 -Name '0.5.0-gray.2' -StageOnly
 ```
 
-上例只在 dist/staged 生成候选包，实际使用下一个未占用的版本。完成验收后执行 `.\scripts\publish-gray.ps1` 提升同一份候选 APK，重启本机服务并核对下载哈希。省略 -StageOnly 会在构建后自动调用发布脚本。脚本校验签名、包名、版本递增、摘要和大小，保留旧 APK 并将清单归档至 docs/releases。dist 在 Git 忽略范围内，Git 记录源码与版本清单。本机签名文件和已发布的安装包要单独备份。
+上例只在 dist/staged 生成候选包，实际使用下一个未占用的版本。完成验收后执行 `.\scripts\publish-gray.ps1` 提升同一份候选 APK，重启本机服务后执行 `.\scripts\verify-gray.ps1`，实际下载并校验签名、包名、构建号、清单、归档与哈希。省略 -StageOnly 会在构建后自动调用发布脚本。脚本校验签名、包名、版本递增、摘要和大小，保留旧 APK 并将清单归档至 docs/releases。dist 在 Git 忽略范围内，Git 记录源码与版本清单。本机签名文件和已发布的安装包要单独备份。
 
 ## 算法和隐私
+
+构建 6 增加[整机电量记录](energy.md)，默认开启。在“设置”关闭后从下次监测生效。每 5 分钟左右采样，接电或切换区间单独标识，连续读数有效且未接电累计满一小时才可能显示每小时降幅。每夜统计保存在本机，随报告删除。旧历史保留，升级前的监测没有电量卡片。
 
 从构建 5 开始，可在“设置”中轻触“识别模型”切换。YAMNet 为默认选项。实验模式 CED-tiny 每 3 秒分析一次，跳过全零窗口，实机整夜功耗尚未验证。选择会在本机保留，下次开始监测时生效。报告始终展示生成时所用的模型。两种模式均只运行一个模型，详见 [A/B 对比](audio-ab.md)。
 
@@ -62,7 +64,7 @@ node.exe --test server/gray.test.mjs
 ```powershell
 . .\scripts\env.ps1
 .\gradlew.bat -PcoreOnly :core:test --rerun-tasks
-node.exe --test server/gray.test.mjs
+node.exe --test server/gray.test.mjs scripts/repo-results.test.mjs benchmarks/power/measure.test.mjs benchmarks/power/compare.test.mjs
 $serial = 'emulator-5582'
 .\scripts\model-probe.ps1 -Serial $serial
 python -X utf8 scripts/device.py $serial install
@@ -72,4 +74,4 @@ python -X utf8 scripts/device.py $serial music
 python -X utf8 scripts/device.py $serial delete
 ```
 
-若要验证新版本下载，在 install 前安装相同签名、较低版本号且具备更新页的灰测包，然后运行 update 模式，选择默认的本地 Downloads 位置。建议使用空白测试目录，避免系统自动重命名重复文件。模拟器截图和 CPU 采样输出到 .local。结果见[本轮测试记录](gray-results.md)。
+若要验证新版本下载，在 install 前安装相同签名、较低版本号且具备更新页的灰测包，然后运行 update 模式，选择默认的本地 Downloads 位置。建议使用空白测试目录，避免系统自动重命名重复文件。模拟器截图和 CPU 采样输出到 .local。结果见[本轮电量与回归测试](power-results.md)和[早期基线](gray-results.md)。

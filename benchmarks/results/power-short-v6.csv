@@ -1,0 +1,13 @@
+device,build,run,elapsed_seconds,process_ticks,pss_kib,clock_hz
+api34,5,v5-base,0.0,146,52171,100
+api34,5,v5-base,300.467,286,50759,100
+api34,5,v5-base,601.851,411,50315,100
+api34,5,v5-base,903.417,585,50426,100
+api34,6,v6-sampled,0.0,222,52665,100
+api34,6,v6-sampled,301.525,387,51429,100
+api34,6,v6-sampled,603.044,562,51069,100
+api34,6,v6-sampled,904.293,713,51210,100
+api34,6,v6-final,0.0,261,53361,100
+api34,6,v6-final,300.702,386,50952,100
+api34,6,v6-final,601.386,493,50448,100
+api34,6,v6-final,901.861,584,50444,100

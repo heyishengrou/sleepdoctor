@@ -26,7 +26,7 @@ sleepDoctor 是用户自研的睡眠监测应用，作为睡眠辅助，可以�
 - 每次 Android 灰测版本更新通过验收后，主动将已签名的 APK 和版本清单发布到本机 `http://127.0.0.1:18435/`，并验证应用更新入口。仅生成安装包或写入 `dist/staged` 仍属于候选状态。默认只在本机回环地址分发。
 - 发布前核对 `dist/gray/version.json` 和 `docs/releases/`。保持灰测包名 `dev.sleepdoctor.app.gray` 和原签名，递增 `versionCode` 并使用未发布过的 `versionName`。按 [灰测指南](docs/gray.md) 使用 `scripts/build-gray.ps1 -StageOnly` 构建，完成测试后运行 `.\scripts\publish-gray.ps1` 发布同一份候选包。
 - 服务在启动时加载安装包。发布新版本后，重启本项目的 `node.exe server/gray.mjs` 服务。若已发布的版本与目标一致，直接核验，避免重复发版。已授权的 Android 测试设备可用 `adb.exe -s <设备序列号> reverse tcp:18435 tcp:18435` 访问同一服务。
-- 检查下载页和 `/version.json`，实际下载 `/sleepDoctor.apk`，核对包名、版本名、构建号、字节数及 SHA-256 与归档清单一致。更新 `docs/releases/README.md` 和对应 Git 标签，向用户提供下载链接、版本号及验证结果。发布或校验失败时明确报告原因。
+- 重启后运行 `.\scripts\verify-gray.ps1` 检查下载页和 `/version.json`，实际下载 `/sleepDoctor.apk`，核对包名、版本名、构建号、字节数、签名和 SHA-256 与归档清单及原签名一致。更新 `docs/releases/README.md` 和对应 Git 标签，向用户提供下载链接、版本号及验证结果。发布或校验失败时明确报告原因。
 
 ### 开发规范  
 在开发时，根据frontend-design 等skills，先确认设计风格，然后进行页面和组件的开发； 

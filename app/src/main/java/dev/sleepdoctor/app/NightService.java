@@ -28,6 +28,8 @@ public final class NightService extends Service {
     private volatile AudioRecord recorder;
     private SoundModel analysis;
     private NightAudio journal;
+    private PowerMonitor monitor;
+    private long samples;
     private boolean keepClips, clipError;
     static volatile long completed;
     static volatile boolean storageError;
@@ -64,6 +66,7 @@ public final class NightService extends Service {
         if (running) return START_NOT_STICKY;
         keepClips=intent.getBooleanExtra("clips",false);
         storageError=clipError=false;
+        samples=0;
         running = true;
         cancelled = stopping = failed = false;
         started = 0;
@@ -110,6 +113,10 @@ public final class NightService extends Service {
         try {
             analysis = ModelProvider.open(this);
             if (cancelled) return;
+            if (PowerMonitor.enabled(this)) {
+                try { monitor=new PowerMonitor(this); }
+                catch (RuntimeException ignored) { monitor=null; }
+            }
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
             if (min <= 0) throw new IllegalStateException("Unsupported sample rate");
@@ -128,12 +135,13 @@ public final class NightService extends Service {
             } : null);
             analysis.observe(journal);
             started = SystemClock.elapsedRealtime();
-            save(meter, wall, true, false);
+            save(meter, wall, 0, true, false);
             long checkpoint = started;
             short[] buffer = new short[RATE / 4];
             while (!cancelled) {
                 int count = recorder.read(buffer, 0, buffer.length, AudioRecord.READ_BLOCKING);
                 if (count <= 0) throw new IllegalStateException("Capture stopped");
+                samples+=count;
                 long zero = meter.zeroSeconds();
                 long measured = meter.measuredSeconds();
                 meter.accept(buffer, count);
@@ -142,7 +150,7 @@ public final class NightService extends Service {
                 if (meter.measuredSeconds() > measured) zeroRun = 0;
                 long now = SystemClock.elapsedRealtime();
                 if (now - checkpoint >= 30000) {
-                    save(meter, wall, true, false);
+                    save(meter, wall, now-started, true, false);
                     checkpoint = now;
                 }
             }
@@ -152,26 +160,30 @@ public final class NightService extends Service {
             AudioRecord current = recorder;
             recorder = null;
             if (current != null) current.release();
-            if (wall != 0) {
+            if (wall != 0 && journal!=null) {
+                long duration=SystemClock.elapsedRealtime()-started;
                 journal.finish();
-                save(meter, wall, false, error);
+                save(meter, wall, duration, false, error);
                 if (!storageError) completed=wall;
             }
+            if (monitor!=null) { monitor.close();monitor=null; }
             if (analysis != null) analysis.close();
             boolean startupFailure = error && wall == 0;
             MAIN.post(() -> finishSession(startupFailure));
         }
     }
 
-    private void save(SoundMeter meter, long wall, boolean active, boolean interrupted) {
+    private void save(SoundMeter meter, long wall, long duration, boolean active, boolean interrupted) {
         SharedPreferences.Editor edit = store(this).edit().clear();
         analysis.save(edit);
         edit.putBoolean("active", active).putBoolean("interrupted", interrupted)
-                .putLong("wall", wall).putLong("duration", SystemClock.elapsedRealtime() - started)
+                .putLong("wall", wall).putLong("duration",duration)
                 .putLong("measured", meter.measuredSeconds()).putLong("zero", meter.zeroSeconds())
                 .putFloat("peak", (float) meter.peakRmsDbfs().orElse(Double.NaN)).apply();
         try {
-            NightBook.get(this).save(store(this),journal.timeline(),keepClips,clipError);
+            NightBook db=NightBook.get(this);
+            db.save(store(this),journal.timeline(),keepClips,clipError);
+            if (monitor!=null) monitor.checkpoint(db,wall,store(this),samples,!active);
             if (!active) store(this).edit().clear().apply();
         } catch (android.database.SQLException failure) {
             storageError=true;

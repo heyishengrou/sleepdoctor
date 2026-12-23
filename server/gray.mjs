@@ -27,7 +27,8 @@ code{overflow-wrap:anywhere;color:#a1b6c9;font-size:14px}</style>
 <strong>☾　ANDROID · 本地灰测</strong><h1>sleepDoctor</h1>
 <p>版本 ${versionName} · 构建 ${versionCode} · Android 8.0 及以上</p>
 <p>锁屏监测、疑似鼾声与夜间人声统计。声音仅在本机处理。结果不用于医疗诊断。</p>
-${versionCode >= 5 ? '<p>新增日历、晨起打卡、7 天与 30 天趋势。开始监测前勾选保存片段，即可在报告里回听和删除。选择识别模型和检查更新已移到“设置”。</p>' :
+${versionCode >= 6 ? '<p>夜间报告新增整机电量曲线、电池温度和采集情况。电量变化包含系统与其他应用用电。可在“设置”关闭记录，历史数据仅保存在本机。</p><p>升级前请结束监测，直接覆盖安装以保留日历、打卡和声音片段。</p>' :
+versionCode >= 5 ? '<p>新增日历、晨起打卡、7 天与 30 天趋势。开始监测前勾选保存片段，即可在报告里回听和删除。选择识别模型和检查更新已移到“设置”。</p>' :
 versionCode >= 4 ? '<p>默认使用 YAMNet。点击首页“识别模型”可试用 CED-tiny，实验模式可能更耗电。</p>' : ''}
 <a href="/sleepDoctor.apk" download>下载 APK　${(bytes / 1000000).toFixed(1)} MB</a>
 <p>灰测包可与开发版共存。升级时请先结束监测。<br><code>SHA-256　${sha256}</code></p></html>`;

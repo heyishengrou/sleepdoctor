@@ -1,5 +1,9 @@
 # sleepDoctor 技术调研与首版决策
 
+## 0.5.0 夜间电量与采集完整性
+
+[开源项目比较、平台能力与真机测试方法](energy.md)记录 BatteryHub、RxBattery 的源码、许可和取舍。沿用既有麦克风前台服务，在音频检查点内采样。Android 8 及以上使用公开接口，Android 10 起按能力附加热状态。识别模型、阈值与声音片段策略保持不变。
+
 ## 0.4.0 界面与声音回放
 
 本轮以“鼾声 梦话”、`snoring "sleep-talking"` 和 `sleep diary android` 补查完整应用，再用代码搜索定位时间轴。对照 [Sleep Secret 的五张界面截图](https://github.com/14790897/sleep-secret/tree/11c73b1d3a336b9bce9217d3df2f33da3b8209b2/app/fastlane/metadata/android/zh-CN/images/phoneScreenshots) 和[声音时间轴](https://github.com/14790897/sleep-secret/blob/11c73b1d3a336b9bce9217d3df2f33da3b8209b2/app/lib/ui/core/widgets/sound_timeline.dart)，参考其底部导航、记录列表与趋势分区。[SnoreLab 产品说明](https://www.snorelab.com/how-snorelab-works) 展示了回听代表性样本、次日主观感受和跨夜比较的交互。
