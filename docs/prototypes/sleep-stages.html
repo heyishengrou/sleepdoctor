@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>sleepDoctor · v0.8 睡眠周期与阶段预览</title>
+<body style="margin:0">
+<div id="sd-eight" class="viz-dotted-background">
+  <style>
+    #sd-eight{font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;display:grid;justify-items:center;overflow-wrap:anywhere}
+    #sd-eight *{box-sizing:border-box}
+    #sd-eight .night{
+      --bg:light-dark(#edf4f8,#081422);--panel:light-dark(#fff,#12263b);--ink:light-dark(#102638,#edf5ff);
+      --muted:light-dark(#4e687e,#aac0d4);--line:light-dark(#d5e4ec,#2c455e);--hint:light-dark(#126853,#93e7d2);
+      --accent:light-dark(#287d72,#88d9ca);--awake:light-dark(#c46220,#ffba7c);--rem:light-dark(#ac59aa,#ec9edd);
+      --light:light-dark(#239489,#71daca);--deep:light-dark(#505fc3,#8e9eff);--unknown:light-dark(#8096a4,#718ba5);
+      --edge:clamp(11px,3.4%,21px);--axis:4.35em;--totals:4.1em;--row:38px;
+      background:var(--bg);color:var(--ink);width:min(100%,580px);padding:18px var(--edge);border-radius:23px
+    }
+    #sd-eight .mast,#sd-eight .sub,#sd-eight .pick,#sd-eight .scale{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    #sd-eight h2,#sd-eight h3,#sd-eight p{margin:0}
+    #sd-eight h2{font-size:23px;letter-spacing:.02em;line-height:1.4;font-weight:650}
+    #sd-eight h3{font-size:16px;font-weight:600}
+    #sd-eight .muted,#sd-eight .scale,#sd-eight .note{color:var(--muted);font-size:13px}
+    #sd-eight .brand{color:var(--hint);display:flex;align-items:center;gap:7px;font-size:13px;margin-bottom:10px}
+    #sd-eight .brand svg{width:18px;height:18px}
+    #sd-eight button{background:none;color:inherit;font:inherit;border:0;padding:0}
+    #sd-eight .tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border-radius:14px;padding:4px;margin:16px 0 14px}
+    #sd-eight .tabs button{border-radius:11px;font-size:14px;min-height:42px;color:var(--muted)}
+    #sd-eight .tabs [aria-pressed=true]{background:var(--accent);color:light-dark(#fff,#062b29);font-weight:650}
+    #sd-eight .value{font-size:clamp(19px,5vw,24px);font-weight:600;line-height:1.55}
+    #sd-eight .metrics{display:flex;justify-content:space-around;text-align:center;gap:5px;margin:16px 0 20px}
+    #sd-eight .metrics>div{flex:1}
+    #sd-eight .metrics>div+div{border-left:1px solid var(--line)}
+    #sd-eight .panel{background:var(--panel);border-radius:19px;padding:16px var(--edge) 15px}
+    #sd-eight .graphic{position:relative;margin-top:12px;padding:28px var(--totals) 20px var(--axis);user-select:none}
+    #sd-eight .plot{position:relative;touch-action:pan-y}
+    #sd-eight .row{height:var(--row);position:relative;display:flex;align-items:center;font-size:13px}
+    #sd-eight .row:before{content:"";height:1px;width:100%;background:var(--line)}
+    #sd-eight .label,#sd-eight .sum{position:absolute;white-space:nowrap}
+    #sd-eight .label{right:calc(100% + 9px)}
+    #sd-eight .sum{left:calc(100% + 9px);color:var(--muted)}
+    #sd-eight .interval,#sd-eight .join,#sd-eight .gap,#sd-eight .marker,#sd-eight .cursor{position:absolute;pointer-events:none}
+    #sd-eight .interval{height:14px;transform:translateY(-50%);background:var(--c);border-radius:3px}
+    #sd-eight .join{width:2px;opacity:.46;transform:translateX(-1px)}
+    #sd-eight .gap{top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--unknown) 24%,transparent) 0 3px,transparent 3px 7px)}
+    #sd-eight .marker,#sd-eight .cursor{top:-4px;bottom:0;width:0}
+    #sd-eight .marker{border-left:1px dashed var(--hint)}
+    #sd-eight .marker span{position:absolute;top:-22px;white-space:nowrap;font-size:12px;color:var(--hint);font-weight:550}
+    #sd-eight .cursor{border-left:1px solid var(--ink)}
+    #sd-eight .cursor b{display:block;position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ink);transform:translate(-5px,-50%)}
+    #sd-eight .scale{position:relative;display:block;font-size:11px}
+    #sd-eight .scale span{position:absolute;white-space:nowrap;transform:translateX(-50%)}
+    #sd-eight .pick{margin-top:13px;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px}
+    #sd-eight .pick small{font-size:13px;color:var(--muted)}
+    #sd-eight .pick strong{font-weight:600}
+    #sd-eight .arrow{min-width:44px;min-height:44px;border-radius:50%;background:var(--bg);color:var(--hint);font-size:24px}
+    #sd-eight .arrow:disabled{opacity:.4}
+    #sd-eight .detail{flex:1;text-align:center}
+    #sd-eight .scrub{margin:4px 0 0;width:100%;min-height:30px;accent-color:var(--accent)}
+    #sd-eight .cycles{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+    #sd-eight .cycles button{flex:1;min-width:45px;padding:6px 3px;min-height:44px;border-radius:10px;color:var(--muted);font-size:12px;background:var(--bg)}
+    #sd-eight .cycles button strong{display:block;font-size:14px;color:var(--ink);font-weight:550}
+    #sd-eight .cycles button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 23%,var(--panel));color:var(--hint);text-decoration:underline;text-underline-offset:3px}
+    #sd-eight .note{margin:10px 2px 0}
+    #sd-eight [hidden]{display:none!important}
+    @media(max-width:380px){
+      #sd-eight .night{--axis:3.9em;--totals:3.6em;--edge:11px}
+      #sd-eight .row,#sd-eight .tabs button{font-size:12px}
+      #sd-eight .scale span:nth-child(even){display:none}
+      #sd-eight .pick{gap:3px;font-size:13px}
+      #sd-eight .cycles{gap:3px}
+      #sd-eight .cycles button{min-width:40px;font-size:11px}
+    }
+  </style>
+  <section class="night" aria-label="sleepDoctor 夜间报告示例">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20.9 15.5A10 10 0 0 1 8.5 3.1 9.5 9.5 0 1 0 20.9 15.5Z"/><path d="m17 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></svg>sleepDoctor　·　v0.8 设计预览　·　示例数据</div>
+    <div class="mast"><h2>昨夜的睡眠</h2><span class="muted">23:00 — 次日 07:00</span></div>
+    <div class="tabs" role="group" aria-label="示例场景">
+      <button type="button" data-case="wear" aria-pressed="true">穿戴设备</button>
+      <button type="button" data-case="gap" aria-pressed="false">中途缺测</button>
+      <button type="button" data-case="phone" aria-pressed="false">仅手机声音</button>
+    </div>
+    <div class="metrics"></div>
+    <section class="panel" aria-label="夜间时间轴">
+      <div class="sub"><h3 class="heading"></h3><span class="muted source"></span></div>
+      <div class="graphic">
+        <div class="plot cursor-interaction" role="img" aria-label="时间轴"></div>
+        <div class="scale" aria-hidden="true"></div>
+      </div>
+      <div class="pick">
+        <button class="arrow cursor-interaction prev" type="button" aria-label="前一段">‹</button>
+        <div class="detail" aria-live="polite" aria-atomic="true"></div>
+        <button class="arrow cursor-interaction next" type="button" aria-label="后一段">›</button>
+      </div>
+      <input class="scrub" type="range" min="0" max="479" value="61" step="1" aria-label="选择夜间时刻">
+      <div class="cycle-block">
+        <div class="sub"><h3>周期估计</h3><span class="muted">按阶段转换分组</span></div>
+        <div class="cycles"></div>
+      </div>
+    </section>
+    <p class="note"></p>
+  </section>
+  <script>
+    (() => {
+      const root=document.getElementById('sd-eight');
+      const one=s=>root.querySelector(s);
+      const tabs=[...root.querySelectorAll('[data-case]')];
+      const plot=one('.plot'), slider=one('.scrub'), cycles=one('.cycles');
+      const minutes=480;
+      const stages=['清醒','REM','浅睡','深睡'];
+      const tones=['awake','rem','light','deep'];
+      const soundLabels=['疑似鼾声','疑似人声','其他声音','无目标'];
+      const known=[[0,0],[18,2],[42,3],[82,2],[96,1],[110,2],[126,3],[153,2],[180,1],[198,0],[206,2],[238,3],[256,2],[278,1],[302,2],[341,3],[358,2],[368,1],[397,2],[438,1],[470,0]];
+      const phone=[[0,2],[12,3],[77,0],[83,3],[130,0],[135,3],[197,2],[203,3],[261,1],[263,3],[343,0],[351,3],[370,-1],[395,3],[466,2]];
+      const names={wear:'穿戴设备',gap:'中途缺测',phone:'仅手机声音'};
+      let scene='wear',at=61,labels,spans,groups,current;
+      const pct=m=>100*m/minutes+'%';
+      const time=m=>[Math.floor((m+1380)/60)%24,m%60].map(v=>String(v).padStart(2,'0')).join(':');
+      const duration=m=>m>=60?Math.floor(m/60)+'时'+(m%60?m%60+'分':''):m+'分';
+      function add(owner,tag,cls,text){
+        const n=document.createElement(tag);n.className=cls;
+        if(text!==undefined)n.textContent=text;
+        owner.append(n);return n;
+      }
+      function segmentList(mode){
+        const starts=mode==='phone'?phone:mode==='wear'?known:
+          [...known.filter(([t])=>t<226||t>=271),[226,-1],[271,2]].sort((a,b)=>a[0]-b[0]);
+        return starts.map(([start,type],i)=>({start,type,end:starts[i+1]?.[0]??minutes}));
+      }
+      function sequences(rows){
+        if(rows.some(r=>r.type<0))return [];
+        const result=[];let start=null;
+        for(const r of rows){
+          if(r.type===0)start=null;
+          if(r.type>=2&&start===null)start=r.start;
+          if(r.type===1&&start!==null){result.push({start,end:r.end});start=null;}
+        }
+        return result;
+      }
+      function metric(name,value){
+        const frame=add(one('.metrics'),'div','');
+        add(frame,'div','muted',name);add(frame,'div','value',value);
+      }
+      function render(){
+        const audio=scene==='phone';
+        spans=segmentList(scene);labels=audio?soundLabels:stages;
+        const sum=code=>spans.reduce((v,r)=>v+(r.type===code?r.end-r.start:0),0);
+        const missed=sum(-1),sleep=minutes-missed-sum(0);
+        const onset=audio?null:spans.find(r=>r.type>0)?.start;
+        groups=audio?[]:sequences(spans);
+        for(const tab of tabs)tab.setAttribute('aria-pressed',tab.dataset.case===scene);
+        one('.metrics').replaceChildren();
+        if(audio){
+          metric('有效采集',duration(minutes-missed));metric('入睡时间','—');metric('睡眠分期','暂无');
+        }else{
+          metric('估计入睡',time(onset));metric(missed?'已记录睡眠':'睡眠时长',duration(sleep));
+          if(missed)metric('缺少数据',duration(missed));else metric('估计周期',groups.length+' 个');
+        }
+        one('.heading').textContent=audio?'声音事件':'睡眠阶段';
+        one('.source').textContent=audio?'手机麦克风 · 示例':missed?'穿戴设备 · 缺测 45 分':'穿戴设备 · 示例';
+        one('.note').textContent=audio?'声音只标记候选事件。未检测到声音时也可能清醒，暂无依据推算入睡和深浅睡。斜纹表示缺测。':
+          missed?'02:46 至 03:31 缺少数据。斜纹区间不计入睡眠时长，整夜周期数暂不估计。':
+          '入睡标记对应首次从清醒转入睡眠。REM 为快速眼动睡眠。周期根据示例中从非 REM 到 REM 的转换估计。';
+        plot.replaceChildren();one('.scale').replaceChildren();cycles.replaceChildren();
+        const summary=[];
+        labels.forEach((name,i)=>{
+          const row=add(plot,'div','row');
+          add(row,'span','label',name);add(row,'span','sum',sum(i)+' 分');
+          summary.push(name+' '+sum(i)+' 分钟');
+        });
+        plot.setAttribute('aria-label',summary.join('，')+(missed?'，缺测 '+missed+' 分钟':''));
+        for(let m=0;m<=minutes;m+=120)add(one('.scale'),'span','',time(m)).style.left=pct(m);
+        const y=i=>((i+.5)*25)+'%';
+        const color=i=>'var(--'+tones[i]+')';
+        spans.forEach((r,i)=>{
+          const bar=add(plot,'div',r.type<0?'gap':'interval');
+          bar.style.left=pct(r.start);bar.style.width=pct(r.end-r.start);
+          if(r.type<0)return;
+          bar.style.setProperty('--c',color(r.type));bar.style.top=y(r.type);
+          const prev=spans[i-1]?.type;
+          if(!audio&&prev>=0){
+            const join=add(plot,'div','join');
+            const a=Math.min(prev,r.type),b=Math.max(prev,r.type);
+            Object.assign(join.style,{left:pct(r.start),top:y(a),height:(b-a)*25+'%',background:'linear-gradient('+color(a)+','+color(b)+')'});
+          }
+        });
+        if(onset!=null){
+          const mark=add(plot,'div','marker');mark.style.left=pct(onset);
+          add(mark,'span','',time(onset)+' 入睡');
+        }else{
+          const mark=add(plot,'div','marker');mark.style.border='0';
+          add(mark,'span','','斜纹表示缺测');
+        }
+        current=add(plot,'div','cursor');add(current,'b','');
+        one('.cycle-block').hidden=!groups.length;
+        groups.forEach((group,i)=>{
+          const button=add(cycles,'button','cursor-interaction','第 '+(i+1)+' 段');
+          button.type='button';add(button,'strong','',(group.end-group.start)+'分');
+          button.setAttribute('aria-label','周期 '+(i+1)+'，'+time(group.start)+' 至 '+time(group.end));
+          button.onclick=()=>select(group.start,true);
+        });
+        select(at,false);
+      }
+      function select(m,persist){
+        at=Math.max(0,Math.min(minutes-1,Math.floor(m)));
+        const i=spans.findIndex(r=>at>=r.start&&at<r.end),r=spans[i];
+        const label=r.type<0?'缺测':labels[r.type];
+        slider.value=at;slider.setAttribute('aria-valuetext',time(at)+' '+label);
+        current.style.left=pct(at);
+        current.firstChild.hidden=r.type<0;current.firstChild.style.top=((r.type+.5)*25)+'%';
+        const detail=one('.detail');detail.replaceChildren();
+        add(detail,'strong','',time(at)+'　'+label);
+        add(detail,'div','muted',time(r.start)+' – '+time(r.end)+' · '+(r.end-r.start)+' 分钟');
+        one('.prev').disabled=i===0;one('.next').disabled=i===spans.length-1;
+        one('.prev').onclick=()=>select(spans[i-1].start,true);
+        one('.next').onclick=()=>select(spans[i+1].start,true);
+        [...cycles.children].forEach((el,k)=>el.setAttribute('aria-pressed',at>=groups[k].start&&at<groups[k].end));
+        if(persist&&window.openai?.setWidgetState){
+          window.openai.setWidgetState({modelContent:{scenario:names[scene],time:time(at),label},privateContent:{scene,at}}).catch(()=>{});
+        }
+      }
+      function restore(state){
+        const data=state?.privateContent;
+        if(data&&Object.hasOwn(names,data.scene)&&Number.isInteger(data.at)){
+          scene=data.scene;at=data.at;
+        }
+        render();
+      }
+      tabs.forEach(button=>button.onclick=()=>{
+        scene=button.dataset.case;at=scene==='phone'?78:scene==='gap'?246:61;
+        render();select(at,true);
+      });
+      slider.oninput=()=>select(slider.valueAsNumber,false);
+      slider.onchange=()=>select(slider.valueAsNumber,true);
+      plot.addEventListener('click',e=>{
+        const box=plot.getBoundingClientRect();
+        select((e.clientX-box.left)*minutes/box.width,true);
+      });
+      window.addEventListener('openai:set_globals',e=>{
+        if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState);
+      });
+      restore(window.openai?.widgetState);
+    })();
+  </script>
+</div>
+</body>
+</html>
