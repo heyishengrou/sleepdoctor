@@ -28,6 +28,9 @@ public final class EventDetector {
     private final float[] frame;
     private final float[][] output;
     private final Classifier classifier;
+    private NightAudio journal;
+
+    public void observe(NightAudio journal) { this.journal = journal; }
     private int used, follow, windows, inferences;
     private long energy;
     private double floor = -65;
@@ -64,21 +67,26 @@ public final class EventDetector {
         windows++;
         if (energy == 0) {
             follow = 0;
+            if (journal != null) journal.window(frame, NightAudio.MISSING);
             return;
         }
         if (profile.gate) {
             double db = 10 * Math.log10(energy / (frame.length * 32768.0 * 32768.0));
             boolean triggered = db >= Math.max(-58, Math.min(-32, floor + 9));
             if (!triggered) floor += .06 * (db - floor);
-            if (!triggered && follow == 0) return;
+            if (!triggered && follow == 0) {
+                if (journal != null) journal.window(frame, NightAudio.QUIET);
+                return;
+            }
             follow = triggered ? 1 : follow - 1;
         }
         Arrays.fill(output[0], 0);
         classifier.classify(frame, output);
         inferences++;
-        snoring.observe(output[0][profile.snore], windows);
-        voice.observe(output[0][0], windows);
-        coughing.observe(output[0][profile.cough], windows);
+        int mask = snoring.observe(output[0][profile.snore], windows) ? NightAudio.SNORE : 0;
+        if (voice.observe(output[0][0], windows)) mask |= NightAudio.VOICE;
+        if (coughing.observe(output[0][profile.cough], windows)) mask |= NightAudio.COUGH;
+        if (journal != null) journal.window(frame, mask);
     }
 
     public int snoring() { return snoring.count; }
@@ -92,11 +100,13 @@ public final class EventDetector {
         final float threshold;
         int count, last = -2;
         Counter(float threshold) { this.threshold = threshold; }
-        void observe(float score, int window) {
+        boolean observe(float score, int window) {
             if (score >= threshold) {
                 if (window - last > 2) count++;
                 last = window;
+                return true;
             }
+            return false;
         }
     }
 }

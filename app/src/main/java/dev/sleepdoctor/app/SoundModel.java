@@ -37,6 +37,10 @@ final class SoundModel implements AutoCloseable {
         }
     }
 
+    void observe(dev.sleepdoctor.core.NightAudio journal) {
+        if (events!=null) events.observe(journal);
+    }
+
     void accept(short[] data, int length) {
         if (unavailable) return;
         try {

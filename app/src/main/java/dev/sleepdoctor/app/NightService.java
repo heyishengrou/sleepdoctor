@@ -8,8 +8,9 @@ import android.media.*;
 import android.os.*;
 
 import dev.sleepdoctor.core.SoundMeter;
+import dev.sleepdoctor.core.NightAudio;
 
-/** Single user-started session. Only aggregate checkpoints cross process restarts. */
+/** A new user decision is required for each session that retains audio. */
 public final class NightService extends Service {
     private static final String CHANNEL = "night";
     private static final String STOP = "dev.sleepdoctor.app.STOP";
@@ -26,6 +27,10 @@ public final class NightService extends Service {
     private volatile boolean cancelled;
     private volatile AudioRecord recorder;
     private SoundModel analysis;
+    private NightAudio journal;
+    private boolean keepClips, clipError;
+    static volatile long completed;
+    static volatile boolean storageError;
 
     static SharedPreferences store(Context context) {
         return context.getSharedPreferences("night", MODE_PRIVATE);
@@ -33,8 +38,9 @@ public final class NightService extends Service {
 
     static void recover(Context context) {
         SharedPreferences prefs = store(context);
-        if (!running && prefs.getBoolean("active", false)) {
-            prefs.edit().putBoolean("active", false).putBoolean("interrupted", true).apply();
+        if (!running && prefs.contains("wall")) {
+            try { NightBook.get(context).recover(prefs); }
+            catch (android.database.SQLException error) { storageError=true; }
         }
     }
 
@@ -56,6 +62,8 @@ public final class NightService extends Service {
             return START_NOT_STICKY;
         }
         if (running) return START_NOT_STICKY;
+        keepClips=intent.getBooleanExtra("clips",false);
+        storageError=clipError=false;
         running = true;
         cancelled = stopping = failed = false;
         started = 0;
@@ -88,7 +96,7 @@ public final class NightService extends Service {
         }
         return builder
                 .setContentTitle(getString(R.string.recording))
-                .setContentText(getString(R.string.notification))
+                .setContentText(keepClips ? "仅在本机保存识别到的短片段" : "仅在本机分析，不保存录音")
                 .setSmallIcon(R.drawable.moon).setOngoing(true).setContentIntent(open)
                 .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null,
                         getString(R.string.stop), stop).build()).build();
@@ -112,6 +120,13 @@ public final class NightService extends Service {
                 throw new IllegalStateException("Recording unavailable");
             }
             wall = System.currentTimeMillis();
+            final long session=wall;
+            journal=new NightAudio(keepClips ? (offset,mask,pcm) -> {
+                if (clipError) return;
+                try { NightBook.get(this).clip(session,offset,mask,pcm); }
+                catch (android.database.SQLException failure) { clipError=true; }
+            } : null);
+            analysis.observe(journal);
             started = SystemClock.elapsedRealtime();
             save(meter, wall, true, false);
             long checkpoint = started;
@@ -137,7 +152,11 @@ public final class NightService extends Service {
             AudioRecord current = recorder;
             recorder = null;
             if (current != null) current.release();
-            if (wall != 0) save(meter, wall, false, error);
+            if (wall != 0) {
+                journal.finish();
+                save(meter, wall, false, error);
+                if (!storageError) completed=wall;
+            }
             if (analysis != null) analysis.close();
             boolean startupFailure = error && wall == 0;
             MAIN.post(() -> finishSession(startupFailure));
@@ -151,6 +170,13 @@ public final class NightService extends Service {
                 .putLong("wall", wall).putLong("duration", SystemClock.elapsedRealtime() - started)
                 .putLong("measured", meter.measuredSeconds()).putLong("zero", meter.zeroSeconds())
                 .putFloat("peak", (float) meter.peakRmsDbfs().orElse(Double.NaN)).apply();
+        try {
+            NightBook.get(this).save(store(this),journal.timeline(),keepClips,clipError);
+            if (!active) store(this).edit().clear().apply();
+        } catch (android.database.SQLException failure) {
+            storageError=true;
+            cancelled=true;
+        }
     }
 
     private void finishSession(boolean startupFailure) {

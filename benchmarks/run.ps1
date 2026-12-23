@@ -40,7 +40,8 @@ try {
         $raw=& adb.exe -s $Serial shell am instrument -w -r -e order $order dev.sleepdoctor.app.lab.ced.test/dev.sleepdoctor.app.AudioComparison
         $rc=$LASTEXITCODE
         $raw | Set-Content -LiteralPath "$out\$order.log" -Encoding utf8
-        if ($rc -or -not ($raw -match 'comparison=PASS') -or -not ($raw -match 'INSTRUMENTATION_CODE: -1')) {
+        if ($rc -or -not ($raw -match 'comparison=PASS') -or -not ($raw -match 'history=PASS') -or
+            -not ($raw -match 'playback=PASS') -or -not ($raw -match 'INSTRUMENTATION_CODE: -1')) {
             $raw | Select-Object -Last 16
             throw "Paired replay failed: $order"
         }

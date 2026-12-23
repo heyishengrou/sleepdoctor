@@ -1,11 +1,11 @@
-# sleepDoctor 0.3.0-gray.1 本地灰测
+# sleepDoctor 0.4.0-gray.1 本地灰测
 
 ## 安装与检查更新
 
-当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 4。可覆盖安装构建 3，与独立调试包并存。首次使用请打开带“灰测”标记的图标。[更新记录及验收结果](releases/README.md)
+当前分发范围为本机和经 USB 调试授权的指定 Android 设备。服务只绑定 127.0.0.1，不向局域网或公网发布。Android 8.0 及以上，包名 `dev.sleepdoctor.app.gray`，版本号 5。可覆盖安装构建 3 和 4，与独立调试包并存。首次使用请打开带“灰测”标记的图标。[更新记录及验收结果](releases/README.md)
 
-- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.3.0-gray.1.apk)
-- 当前 APK 共 48,272,295 字节，SHA-256 为 `5a59346c80713d59ca62b2305f4eff338dd5ba01a5d040927d44b533a68689fb`。
+- [下载页](http://127.0.0.1:18435/) · [版本清单](http://127.0.0.1:18435/version.json) · [本地 APK](../dist/gray/sleepDoctor-0.4.0-gray.1.apk)
+- 当前 APK 共 48,299,571 字节，SHA-256 为 `6388ec101e003217263f4d822bda677fb7cde19efca16e312728fa326c7740ca`。
 - 灰测签名证书 SHA-256 为 `63c0448e7760a45b44f37994cd9e8c4dca4ffcafdb1e38a159a5eafeab7dae17`。首次安装前可用 apksigner verify --print-certs 核对。不要卸载已有版本以解决签名不匹配。
 
 电脑上从仓库根目录启动 Node.js 24 服务。服务已运行时跳过启动命令，关掉服务后仍能离线监测。新版本构建后需重启服务，服务会重新验证 SHA-256 并一次加载整包。
@@ -21,13 +21,13 @@ node.exe server/gray.mjs
 adb.exe devices -l
 $serial = Read-Host 'Target serial'
 adb.exe -s $serial reverse tcp:18435 tcp:18435
-adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.3.0-gray.1.apk
+adb.exe -s $serial install -r .\dist\gray\sleepDoctor-0.4.0-gray.1.apk
 adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor.app.MainActivity
 ```
 
 手机浏览器此时也能访问同一回环地址。拔线、重启后可能要重新建立转发。未建立转发时，手机的 127.0.0.1 只指向手机自身。测试完可用 `adb.exe -s $serial reverse --remove tcp:18435` 移除。
 
-从首页底部点击“检查更新”。仅用户手动触发 GET /version.json 和 GET /sleepDoctor.apk。禁止重定向，拒绝错误包名、非递增版本、签名不同、长度或摘要不匹配的安装包。通过后才向选择的本地文件写入 APK。升级前请结束监测，用户手动打开文件完成安装。若系统要求“允许来自此来源”，请按设备规则决定是否授权。应用没有静默安装、远程执行代码或上传音频的接口。网络安全配置只为回环地址额外允许明文 HTTP，正式外部分发需要另外部署 HTTPS 和访问控制。
+旧版本从首页底部、新版本从“设置”点击“检查更新”。仅用户手动触发 GET /version.json 和 GET /sleepDoctor.apk。禁止重定向，拒绝错误包名、非递增版本、签名不同、长度或摘要不匹配的安装包。通过后才向选择的本地文件写入 APK。升级前请结束监测，用户手动打开文件完成安装。若系统要求“允许来自此来源”，请按设备规则决定是否授权。应用没有静默安装、远程执行代码或上传音频的接口。网络安全配置只为回环地址额外允许明文 HTTP，正式外部分发需要另外部署 HTTPS 和访问控制。
 
 ## 签名和发版
 
@@ -36,14 +36,14 @@ adb.exe -s $serial shell am start -W -n dev.sleepdoctor.app.gray/dev.sleepdoctor
 ```powershell
 . .\scripts\env.ps1
 node.exe --test server/gray.test.mjs
-.\scripts\build-gray.ps1 -Code 5 -Name '0.3.0-gray.2' -StageOnly
+.\scripts\build-gray.ps1 -Code 6 -Name '0.4.0-gray.2' -StageOnly
 ```
 
 上例只在 dist/staged 生成候选包，实际使用下一个未占用的版本。完成验收后执行 `.\scripts\publish-gray.ps1` 提升同一份候选 APK，重启本机服务并核对下载哈希。省略 -StageOnly 会在构建后自动调用发布脚本。脚本校验签名、包名、版本递增、摘要和大小，保留旧 APK 并将清单归档至 docs/releases。dist 在 Git 忽略范围内，Git 记录源码与版本清单。本机签名文件和已发布的安装包要单独备份。
 
 ## 算法和隐私
 
-从构建 4 开始，可在首页轻触“识别模型”切换。YAMNet 为默认选项。实验模式 CED-tiny 每 3 秒分析一次，跳过全零窗口，实机整夜功耗尚未验证。选择会在本机保留，下次开始监测时生效。报告始终展示生成时所用的模型。两种模式均只运行一个模型，详见 [A/B 对比](audio-ab.md)。
+从构建 5 开始，可在“设置”中轻触“识别模型”切换。YAMNet 为默认选项。实验模式 CED-tiny 每 3 秒分析一次，跳过全零窗口，实机整夜功耗尚未验证。选择会在本机保留，下次开始监测时生效。报告始终展示生成时所用的模型。两种模式均只运行一个模型，详见 [A/B 对比](audio-ab.md)。
 
 内置 [MediaPipe 的 YAMNet](https://huggingface.co/litert-community/MediaPipe-AudioClassifier-YAMNet) 与 LiteRT 1.4.2，模型出处、摘要与许可在 [assets](../app/src/main/assets/NOTICE.txt)。每 15,600 个单声道采样点（0.975 秒）形成一个不重叠的窗口。声音门限采用慢速噪声底加 9 dB，限制在 −58 至 −32 dBFS。触发后额外保留一个非全零窗口，以下分数只作为灰测起点。
 
@@ -53,11 +53,11 @@ node.exe --test server/gray.test.mjs
 | 夜间人声 | Speech | 0.55 |
 | 疑似咳嗽 | Cough | 0.50 |
 
-同类命中间隔至多一个漏检窗口时合并计数。不同类别可以重叠。全零时不调用模型，模型加载或运行错误会在报告中提示。门限可能遗漏轻声事件，环境噪声可能误报，也可能导致模型持续运行。保存最近一次的统计摘要，不保留原音频。无需把其他人的声音作为测试素材。助眠声使用 [本地合成脚本](../scripts/sounds.ps1) 生成，不与监测同时运行。
+同类命中间隔至多一个漏检窗口时合并计数。不同类别可以重叠。全零时不调用模型，模型加载或运行错误会在报告中提示。门限可能遗漏轻声事件，环境噪声可能误报，也可能导致模型持续运行。统计存入本机历史，自动保存片段须每次主动勾选，详见[打卡、回放与隐私说明](sleep-journal.md)。无需把其他人的声音作为测试素材。助眠声使用 [本地合成脚本](../scripts/sounds.ps1) 生成，不与监测同时运行。
 
 ## 自动化复测
 
-使用专用 AOSP 测试 AVD。脚本会替换灰测摘要，delete 会删除测试摘要。monitor 需要从尚未授权的新装状态或已授权状态开始，若此前拒绝过通知请先核对权限。Windows 上需要 Python 3、Node.js、JDK 和 Android SDK。设备测试脚本只在模拟器上运行。模型测试使用 Windows 本机语音合成，不采集电脑麦克风。
+使用专用 AOSP 测试 AVD。脚本会新增监测，delete 会删除最近一次监测，请仅使用测试设备。monitor 需要从尚未授权的新装状态或已授权状态开始，若此前拒绝过通知请先核对权限。Windows 上需要 Python 3、Node.js、JDK 和 Android SDK。设备测试脚本只在模拟器上运行。模型测试使用 Windows 本机语音合成，不采集电脑麦克风。
 
 ```powershell
 . .\scripts\env.ps1

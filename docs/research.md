@@ -1,5 +1,11 @@
 # sleepDoctor 技术调研与首版决策
 
+## 0.4.0 界面与声音回放
+
+本轮以“鼾声 梦话”、`snoring "sleep-talking"` 和 `sleep diary android` 补查完整应用，再用代码搜索定位时间轴。对照 [Sleep Secret 的五张界面截图](https://github.com/14790897/sleep-secret/tree/11c73b1d3a336b9bce9217d3df2f33da3b8209b2/app/fastlane/metadata/android/zh-CN/images/phoneScreenshots) 和[声音时间轴](https://github.com/14790897/sleep-secret/blob/11c73b1d3a336b9bce9217d3df2f33da3b8209b2/app/lib/ui/core/widgets/sound_timeline.dart)，参考其底部导航、记录列表与趋势分区。[SnoreLab 产品说明](https://www.snorelab.com/how-snorelab-works) 展示了回听代表性样本、次日主观感受和跨夜比较的交互。
+
+保留本项目的月色湖景、模型接口和前台监测服务。自行实现原生 Android 日历、图表、界面、窗口拦截和 SQLite 存储，没有复制外部界面资产或应用代码。时长参考和检测边界见[睡眠日历与报告](sleep-journal.md)。下文保留早期版本的决策。
+
 本文记录 0.1.0 开发前的调研。0.2.0 已接入本地版本服务、内置 YAMNet 模型和助眠声音。实际功能与测试范围见[灰测说明](gray.md)。
 
 调研日期 2026-12-22。按开发者自用的 Android 手机应用评估，所在地与公开分发地区尚未指定。以下将实施建议与实验结果分开，运行记录见 [验证计划](verification.md)。

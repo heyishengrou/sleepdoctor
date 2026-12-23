@@ -12,12 +12,6 @@
     <string-array name="durations">
         <item>15 分钟</item><item>30 分钟</item><item>60 分钟</item>
     </string-array>
-    <string name="model_error">声音分类不可用，仅显示电平与输入统计。</string>
-    <string name="snore">疑似鼾声</string>
-    <string name="voice">夜间人声</string>
-    <string name="cough">疑似咳嗽</string>
-    <string name="inferences">YAMNet · 本机分类 %1$d / %2$d 个声音窗口，低音量会跳过。</string>
-    <string name="ced_inferences">CED-tiny · 本机分类 %1$d / %2$d 个声音窗口，仅跳过全零输入。</string>
     <string name="mode_title">选择下次监测的识别模型</string>
     <string name="mode_yamnet">识别模型 · YAMNet（默认）　›</string>
     <string name="mode_ced">识别模型 · CED-tiny（实验）　›</string>
@@ -25,7 +19,6 @@
         <item>YAMNet（默认）\n低音量时跳过推理</item>
         <item>CED-tiny（实验）\n每 3 秒分析一次，可能更耗电</item>
     </string-array>
-    <string name="candidates">以上为候选片段数。人声可能来自他人或设备，无法确认梦话。</string>
     <string name="update_link">%1$s　·　检查更新</string>
     <string name="checking">正在检查本地版本…</string>
     <string name="update_offline">本地灰测服务未连接或版本信息异常。请确认电脑上的服务和 USB 端口转发已开启。离线监测仍可使用。</string>
@@ -38,39 +31,28 @@
     <string name="saved">已验证并保存。请在文件管理器中打开 APK，按系统提示升级。</string>
     <string name="update_failed">下载、验证或保存失败，请重新检查更新。</string>
     <style name="Night" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:alertDialogTheme">@style/NightDialog</item>
         <item name="android:colorAccent">#89E2CD</item>
         <item name="android:windowBackground">#091422</item>
         <item name="android:navigationBarColor">#091422</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="NightDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#90E4CE</item>
+        <item name="android:colorBackground">#14283E</item>
+        <item name="android:windowBackground">@drawable/sheet</item>
+        <item name="android:textColorPrimary">#EEF5FB</item>
+        <item name="android:textColorSecondary">#B5CBDF</item>
+    </style>
     <string name="channel">夜间声音监测</string>
     <string name="recording">正在监测环境声音</string>
-    <string name="notification">仅统计声音强度，不保存录音</string>
-    <string name="start">开始监测</string>
     <string name="stop">结束监测</string>
-    <string name="ready">夜间声音监测</string>
-    <string name="starting">正在连接麦克风…</string>
-    <string name="finishing">正在生成报告…</string>
-    <string name="no_input">持续收到全零输入，请检查麦克风</string>
-    <string name="privacy">仅在本机分析，不保存录音</string>
-    <string name="recent">最近一次记录</string>
-    <string name="empty">结束监测后，这里会显示声音报告</string>
-    <string name="remove">删除</string>
-    <string name="delete_title">删除这次记录？</string>
-    <string name="delete_body">声音统计和时间信息将从本机移除，无法恢复。</string>
     <string name="consent_title">开始夜间声音监测？</string>
-    <string name="consent_body">锁屏后会继续使用麦克风。请先告知同住者并征得同意。\n\n在本机分析鼾声、人声和咳嗽，只保留最近一次统计，不保存或上传音频。开始新记录会替换旧报告。\n\n可从应用或通知结束监测。若关闭通知，请回到应用结束。</string>
+    <string name="consent_body">锁屏后会继续使用麦克风。请先征得同住者同意，可从应用或通知结束。\n\n统计和时间轴保存在本机。勾选后还会自动截取疑似鼾声、人声、咳嗽及前后声音，可能录到谈话。每次最多 20 段，每段最长 12 秒，全机保留最近 120 段。可在报告中回听、删除，不上传。</string>
     <string name="proceed">继续</string>
     <string name="permission_denied">未开启麦克风权限，监测未启动。可在应用设置中授权。</string>
     <string name="settings">打开设置</string>
     <string name="failed">无法启动麦克风，请检查权限或设备占用情况。</string>
     <string name="cut_short">采集中断 · 仅显示已保存的部分</string>
-    <string name="measured">非全零输入</string>
-    <string name="silent">全零输入</string>
-    <string name="level">最高电平</string>
-    <string name="duration">记录时长　%1$s</string>
-    <string name="report_note">电平为最高一秒的均方根值。记录时长不代表睡眠时长。</string>
-    <string name="zero_note">未收到非零声音信号，可能与静音或麦克风占用有关。</string>
-    <string name="short_note">暂无已保存的完整一秒数据。</string>
 </resources>

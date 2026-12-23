@@ -13,8 +13,8 @@ android {
         applicationId = 'dev.sleepdoctor.app'
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty('grayCode').getOrElse('4').toInteger()
-        versionName = providers.gradleProperty('grayName').getOrElse('0.3.0-gray.1')
+        versionCode = providers.gradleProperty('grayCode').getOrElse('5').toInteger()
+        versionName = providers.gradleProperty('grayName').getOrElse('0.4.0-gray.1')
         testInstrumentationRunner = cedLab ? 'dev.sleepdoctor.app.AudioComparison' : 'dev.sleepdoctor.app.ModelProbe'
     }
 
